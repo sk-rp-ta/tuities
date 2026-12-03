@@ -1,4 +1,6 @@
 # Tuities
+[![CI](https://github.com/sk-rp-ta/tuities/actions/workflows/ci.yml/badge.svg)](https://github.com/sk-rp-ta/tuities/actions/workflows/ci.yml)
+
 A simple TUI app for stock market tracking.
 
 ## Overview
@@ -17,15 +19,20 @@ poetry install
 To start the application, execute the following command:
 
 ```bash
-poetry run python src/tuities/main.py
+poetry run tuities
+# or: poetry run python -m tuities
 ```
 
 ## Running Tests
-Run the tests using:
+Run the tests (offline, same as CI) and linters:
 
 ```bash
-poetry run pytest
+poetry run pytest                 # add --cov for coverage, --run-network for live Yahoo Finance tests
+poetry run ruff check .
+poetry run ruff format --check .
 ```
+
+CI runs on every push and pull request via GitHub Actions (`.github/workflows/ci.yml`).
 
 ## Contributing
 Contributions are welcome! Feel free to submit a pull request or open an issue with suggestions or improvements.
