@@ -10,11 +10,12 @@ Tasks are worked top to bottom. Each one should end with green CI.
 - [x] GitHub Actions CI (lint, tests on 3.12/3.13, Linux/macOS/Windows)
 - [x] Agent instructions (`CLAUDE.md`)
 
-## Stage 1 — Data layer (proposed, to confirm)
+## Stage 1 — Data layer ✅
 
-- [ ] `MarketDataProvider` protocol: quote(ticker), history(ticker, period)
-- [ ] `YFinanceProvider` implementation + `FakeProvider` for tests
-- [ ] Error handling: unknown ticker, no network, rate limiting
+- [x] `MarketDataProvider` protocol: quote(ticker), history(ticker, period)
+- [x] `YFinanceProvider` implementation + `FakeProvider` for tests
+- [x] Error handling: unknown ticker, no network, rate limiting
+- [x] Provider injected into the app (`Tuities(provider=...)`)
 
 ## Later stages (proposed, to confirm)
 

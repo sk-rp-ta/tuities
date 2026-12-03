@@ -1,0 +1,63 @@
+import pytest
+
+from tuities.data import (
+    PERIODS,
+    FakeProvider,
+    MarketDataProvider,
+    RateLimitError,
+    TickerNotFoundError,
+)
+
+
+def test_conforms_to_protocol(provider: FakeProvider) -> None:
+    assert isinstance(provider, MarketDataProvider)
+
+
+def test_quote(provider: FakeProvider) -> None:
+    q = provider.quote(" aapl ")
+    assert q.symbol == "AAPL"
+    assert q.price == 190.0
+    assert q.previous_close == 187.5
+    assert q.currency == "USD"
+
+
+@pytest.mark.parametrize("period", PERIODS)
+def test_history_is_ordered_and_ends_at_price(provider: FakeProvider, period: str) -> None:
+    bars = provider.history("MSFT", period)  # type: ignore[arg-type]
+    assert bars
+    assert [b.timestamp for b in bars] == sorted(b.timestamp for b in bars)
+    assert bars[-1].close == 410.0
+    assert all(b.low <= b.close <= b.high for b in bars)
+
+
+def test_unknown_ticker(provider: FakeProvider) -> None:
+    with pytest.raises(TickerNotFoundError) as info:
+        provider.quote("NOPE")
+    assert info.value.symbol == "NOPE"
+    with pytest.raises(TickerNotFoundError):
+        provider.history("NOPE")
+
+
+def test_injected_failure_and_clear(provider: FakeProvider) -> None:
+    provider.fail_with("aapl", RateLimitError("slow down"))
+    with pytest.raises(RateLimitError):
+        provider.quote("AAPL")
+    provider.clear_failures()
+    assert provider.quote("AAPL").price == 190.0
+
+
+def test_set_price_keeps_currency(provider: FakeProvider) -> None:
+    provider.set_price("cdr.wa", 160.0, previous_close=150.0)
+    q = provider.quote("CDR.WA")
+    assert (q.price, q.previous_close, q.currency) == (160.0, 150.0, "PLN")
+
+
+def test_records_calls(provider: FakeProvider) -> None:
+    provider.quote("aapl")
+    provider.history("msft", "5d")
+    assert provider.calls == [("quote", "AAPL"), ("history", "MSFT")]
+
+
+def test_bad_period(provider: FakeProvider) -> None:
+    with pytest.raises(ValueError):
+        provider.history("AAPL", "7d")  # type: ignore[arg-type]

@@ -22,9 +22,16 @@ all pass locally. CI (`.github/workflows/ci.yml`) runs the same on Linux/macOS/W
 ## Layout
 
 - `src/tuities/__init__.py` — public API (`Tuities`, `main`), console entry point.
-- `src/tuities/tuities.py` — the Textual `App`.
+- `src/tuities/tuities.py` — the Textual `App`; takes `provider=` (defaults to Yahoo).
+- `src/tuities/data/` — market data layer:
+  - `base.py` `MarketDataProvider` protocol (`quote`, `history`), sync → call from workers;
+  - `models.py` `Quote`, `PriceBar`, `Period`; `errors.py` `MarketDataError` hierarchy
+    (`TickerNotFoundError`, `RateLimitError`, `DataUnavailableError`) — the UI handles only these;
+  - `yfinance_provider.py` real source (inject `ticker_factory` to stub yfinance);
+  - `fake.py` `FakeProvider` — deterministic data, `fail_with()`, `calls` log.
 - `src/tuities/__main__.py` — `python -m tuities`; `main.py` kept for backwards compatibility.
-- `tests/` — pytest; `conftest.py` provides the `app` fixture and the `network` marker.
+- `tests/` — pytest; `conftest.py` provides `provider` (FakeProvider) and `app` fixtures and
+  the `network` marker.
 - `ROADMAP.md` — the task list agents work from.
 
 ## Working agreement

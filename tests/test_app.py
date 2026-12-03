@@ -3,6 +3,15 @@
 from textual.widgets import Footer, Header
 
 from tuities import Tuities
+from tuities.data import FakeProvider, YFinanceProvider
+
+
+def test_default_provider_is_yahoo() -> None:
+    assert isinstance(Tuities().provider, YFinanceProvider)
+
+
+def test_provider_is_injectable(app: Tuities, provider: FakeProvider) -> None:
+    assert app.provider is provider
 
 
 async def test_app_starts_with_header_and_footer(app: Tuities) -> None:
