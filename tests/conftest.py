@@ -8,6 +8,7 @@ suite is fast, deterministic and works offline / in CI.
 import pytest
 
 from tuities import Tuities
+from tuities.data import FakeProvider
 
 
 def pytest_addoption(parser: pytest.Parser) -> None:
@@ -29,6 +30,12 @@ def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item
 
 
 @pytest.fixture
-def app() -> Tuities:
-    """A fresh application instance for Pilot-driven UI tests."""
-    return Tuities()
+def provider() -> FakeProvider:
+    """Offline market data with a few well-known symbols."""
+    return FakeProvider.with_defaults()
+
+
+@pytest.fixture
+def app(provider: FakeProvider) -> Tuities:
+    """A fresh application instance (backed by ``FakeProvider``) for Pilot UI tests."""
+    return Tuities(provider=provider)
