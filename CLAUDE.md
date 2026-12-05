@@ -22,9 +22,14 @@ all pass locally. CI (`.github/workflows/ci.yml`) runs the same on Linux/macOS/W
 ## Layout
 
 - `src/tuities/__init__.py` — public API (`Tuities`, `main`), console entry point.
-- `src/tuities/tuities.py` — the Textual `App`.
+- `src/tuities/tuities.py` — the Textual `App`; takes injected `db`, `provider`, `rates`.
+- `src/tuities/datatypes/` — `Wallet`, `Operation`, `Currency` dataclasses/enums.
+- `src/tuities/services/` — `database` (SQLite), `market_data` (provider protocol + yfinance),
+  `currency` (rates + cache), `calculator` (holdings/values), `logger`.
+- `src/tuities/views/`, `src/tuities/widgets/` — one tab per view, reusable widgets.
 - `src/tuities/__main__.py` — `python -m tuities`; `main.py` kept for backwards compatibility.
-- `tests/` — pytest; `conftest.py` provides the `app` fixture and the `network` marker.
+- `tests/` — pytest; `conftest.py` provides `app` (offline), `db` (in-memory), `provider`
+  fixtures and the `network` marker; `tests/fakes.py` has `FakeProvider` / `FakeRates`.
 - `ROADMAP.md` — the task list agents work from.
 
 ## Working agreement

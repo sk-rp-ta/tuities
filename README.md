@@ -23,6 +23,10 @@ poetry run tuities
 # or: poetry run python -m tuities
 ```
 
+Your data (wallets, operations, cached exchange rates) lives in
+`~/.config/tuities/tuities.db`. Set `TUITIES_DB=/path/to/file.db` to use another file —
+e.g. to keep using a `database.db` from an older version.
+
 ## Running Tests
 Run the tests (offline, same as CI) and linters:
 
