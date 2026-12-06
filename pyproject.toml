@@ -11,7 +11,9 @@ requires-python = ">=3.12,<4.0.0"
 dependencies = [
     "yfinance (>=0.2.57,<0.3.0)",
     "plotext (>=5.3.2,<6.0.0)",
-    "textual (>=3.2.0,<4.0.0)"
+    "textual (>=3.2.0,<4.0.0)",
+    "textual-plotext (>=1.0.1,<2.0.0)",
+    "httpx (>=0.28.1,<0.29.0)"
 ]
 
 [build-system]

@@ -7,7 +7,9 @@ suite is fast, deterministic and works offline / in CI.
 
 import pytest
 
+from tests.fakes import FakeProvider, FakeRates
 from tuities import Tuities
+from tuities.services.database import Database
 
 
 def pytest_addoption(parser: pytest.Parser) -> None:
@@ -29,6 +31,17 @@ def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item
 
 
 @pytest.fixture
-def app() -> Tuities:
-    """A fresh application instance for Pilot-driven UI tests."""
-    return Tuities()
+def db() -> Database:
+    """An empty in-memory database."""
+    return Database(":memory:")
+
+
+@pytest.fixture
+def provider() -> FakeProvider:
+    return FakeProvider({"AAPL": 200.0, "PKN.WA": 60.0})
+
+
+@pytest.fixture
+def app(db: Database, provider: FakeProvider) -> Tuities:
+    """A fresh, fully offline application instance for Pilot-driven UI tests."""
+    return Tuities(db=db, provider=provider, rates=FakeRates())
