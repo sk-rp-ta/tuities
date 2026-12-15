@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import math
 from collections.abc import Callable
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from typing import Any
 
 import yfinance as yf
@@ -16,7 +16,14 @@ from tuities.data.errors import (
     RateLimitError,
     TickerNotFoundError,
 )
-from tuities.data.models import Period, PriceBar, Quote, normalize_symbol, validate_period
+from tuities.data.models import (
+    Candles,
+    Period,
+    PriceBar,
+    Quote,
+    normalize_symbol,
+    validate_period,
+)
 
 TickerFactory = Callable[[str], Any]
 
@@ -94,3 +101,23 @@ class YFinanceProvider:
         if not bars:
             raise TickerNotFoundError(key)
         return bars
+
+    def daily_closes(self, ticker: str, start: date) -> list[tuple[date, float]]:
+        df = yf.download(ticker, start=start.isoformat(), progress=False, auto_adjust=True)
+        if df is None or df.empty:
+            return []
+        closes = df["Close"].squeeze("columns")
+        return [(ts.date(), float(value)) for ts, value in closes.dropna().items()]
+
+    def candles(self, ticker: str, period: str, interval: str) -> Candles:
+        df = yf.download(ticker, period=period, interval=interval, progress=False)
+        if df is None or df.empty:
+            return Candles()
+        col = lambda name: [float(v) for v in df[name].squeeze("columns").tolist()]  # noqa: E731
+        return Candles(
+            dates=df.index.strftime("%d/%m/%Y").tolist(),
+            open=col("Open"),
+            high=col("High"),
+            low=col("Low"),
+            close=col("Close"),
+        )

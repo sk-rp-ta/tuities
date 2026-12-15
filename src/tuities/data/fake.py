@@ -10,10 +10,11 @@ Usage::
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 
 from tuities.data.errors import MarketDataError, TickerNotFoundError
 from tuities.data.models import (
+    Candles,
     Period,
     PriceBar,
     Quote,
@@ -63,6 +64,11 @@ class FakeProvider:
                 "CDR.WA": FakeInstrument(price=150.0, previous_close=148.0, currency="PLN"),
             }
         )
+
+    @classmethod
+    def from_prices(cls, prices: dict[str, float]) -> FakeProvider:
+        """Instruments with a constant price, e.g. ``{"AAPL": 100}``."""
+        return cls({normalize_symbol(s): FakeInstrument(price) for s, price in prices.items()})
 
     # --- test helpers -----------------------------------------------------------------
 
@@ -123,3 +129,26 @@ class FakeProvider:
                 )
             )
         return bars
+
+    def daily_closes(self, ticker: str, start: date) -> list[tuple[date, float]]:
+        """The current price on every calendar day from ``start`` until today."""
+        try:
+            _, inst = self._lookup("daily_closes", ticker)
+        except TickerNotFoundError:
+            return []
+        days = (date.today() - start).days + 1
+        return [(start + timedelta(days=i), inst.price) for i in range(max(days, 0))]
+
+    def candles(self, ticker: str, period: str, interval: str) -> Candles:
+        try:
+            _, inst = self._lookup("candles", ticker)
+        except TickerNotFoundError:
+            return Candles()
+        price = inst.price
+        return Candles(
+            dates=["01/12/2026", "02/12/2026"],
+            open=[price, price],
+            high=[price + 1, price + 1],
+            low=[price - 1, price - 1],
+            close=[price, price],
+        )

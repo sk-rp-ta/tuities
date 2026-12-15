@@ -6,7 +6,7 @@ depend on a particular data source.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Literal, get_args
 
@@ -67,3 +67,14 @@ class PriceBar:
     low: float
     close: float
     volume: int
+
+
+@dataclass
+class Candles:
+    """OHLC series in the column layout plotext expects."""
+
+    dates: list[str] = field(default_factory=list)  # dd/mm/YYYY, as plotext expects
+    open: list[float] = field(default_factory=list)
+    high: list[float] = field(default_factory=list)
+    low: list[float] = field(default_factory=list)
+    close: list[float] = field(default_factory=list)

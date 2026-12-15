@@ -1,3 +1,5 @@
+from datetime import date, timedelta
+
 import pytest
 
 from tuities.data import (
@@ -61,3 +63,17 @@ def test_records_calls(provider: FakeProvider) -> None:
 def test_bad_period(provider: FakeProvider) -> None:
     with pytest.raises(ValueError):
         provider.history("AAPL", "7d")  # type: ignore[arg-type]
+
+
+def test_daily_closes_and_candles() -> None:
+    provider = FakeProvider.from_prices({"aapl": 100.0})
+    start = date.today() - timedelta(days=2)
+    assert provider.daily_closes("AAPL", start) == [
+        (start + timedelta(days=i), 100.0) for i in range(3)
+    ]
+    assert provider.candles("AAPL", "1y", "1d").close == [100.0, 100.0]
+
+
+def test_daily_closes_and_candles_are_empty_for_unknown_ticker(provider: FakeProvider) -> None:
+    assert provider.daily_closes("NOPE", date.today()) == []
+    assert provider.candles("NOPE", "1y", "1d").dates == []

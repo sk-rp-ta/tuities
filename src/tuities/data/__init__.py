@@ -8,11 +8,12 @@ from tuities.data.errors import (
     TickerNotFoundError,
 )
 from tuities.data.fake import FakeProvider
-from tuities.data.models import PERIODS, Period, PriceBar, Quote, normalize_symbol
+from tuities.data.models import PERIODS, Candles, Period, PriceBar, Quote, normalize_symbol
 from tuities.data.yfinance_provider import YFinanceProvider
 
 __all__ = [
     "PERIODS",
+    "Candles",
     "DataUnavailableError",
     "FakeProvider",
     "MarketDataError",
