@@ -8,4 +8,4 @@ class FavouritesView(Vertical):
         return "⭐ Favourites"
 
     def compose(self):
-        yield Static("Ulubione spółki - wkrótce")
+        yield Static("Favourite companies — coming soon")

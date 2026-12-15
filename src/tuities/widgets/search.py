@@ -22,7 +22,7 @@ class SearchSelect(Vertical):
         self.selected_index = 0
 
     def compose(self) -> ComposeResult:
-        yield Input(placeholder="Szukaj...")
+        yield Input(placeholder="Search...")
         yield ListView()
 
     def on_mount(self) -> None:

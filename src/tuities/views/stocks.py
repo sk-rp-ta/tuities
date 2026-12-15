@@ -29,7 +29,7 @@ class StocksView(HorizontalGroup):
 
     def compose(self):
         with Vertical(id="stock_list"):
-            yield Static("📊 Lista akcji")
+            yield Static("📊 Stock list")
             yield SearchSelect(options=list(STOCKS))
         with Vertical():
             yield Candlestick(ticker=STOCKS["PKN Orlen"])
