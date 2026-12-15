@@ -14,10 +14,12 @@ Tasks are worked top to bottom. Each one should end with green CI.
 
 - [x] Port the local prototype (wallets, operations, SQLite, currency cache, calculator,
       stocks/statistics views) into `src/`
-- [x] `MarketDataProvider` protocol + `YFinanceProvider`; `FakeProvider` for tests
+- [x] `MarketDataProvider` protocol (quote, history, daily_closes, candles) + `YFinanceProvider`;
+      `FakeProvider` for tests; injected into the app (`Tuities(provider=...)`)
+- [x] Typed errors from `quote`/`history`: unknown ticker, no network, rate limiting
 - [x] SQLite database in `~/.config/tuities/tuities.db` (`$TUITIES_DB` overrides)
 - [x] Add/remove operations from the UI (replaces the random-operation stub)
-- [ ] Error handling: unknown ticker, no network, rate limiting (show it in the UI)
+- [ ] Show market data errors in the UI (unknown ticker, no network, rate limiting)
 
 ## Stage 2 — Net worth: all savings in one place (PLN)
 

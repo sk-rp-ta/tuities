@@ -9,7 +9,7 @@ from textual.widget import Widget
 from textual.widgets import Button
 from textual_plotext import PlotextPlot
 
-from tuities.services.market_data import Candles
+from tuities.data import Candles
 
 if TYPE_CHECKING:
     from tuities.tuities import Tuities

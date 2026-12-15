@@ -7,8 +7,9 @@ suite is fast, deterministic and works offline / in CI.
 
 import pytest
 
-from tests.fakes import FakeProvider, FakeRates
+from tests.fakes import FakeRates
 from tuities import Tuities
+from tuities.data import FakeProvider
 from tuities.services.database import Database
 
 
@@ -38,7 +39,8 @@ def db() -> Database:
 
 @pytest.fixture
 def provider() -> FakeProvider:
-    return FakeProvider({"AAPL": 200.0, "PKN.WA": 60.0})
+    """Offline market data with a few well-known symbols."""
+    return FakeProvider.with_defaults()
 
 
 @pytest.fixture

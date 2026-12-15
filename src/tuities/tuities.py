@@ -6,10 +6,10 @@ from textual.app import App, ComposeResult
 from textual.binding import Binding
 from textual.widgets import Footer, Header, TabbedContent, TabPane
 
+from tuities.data import MarketDataProvider, YFinanceProvider
 from tuities.services.currency import CurrencyService, RateSource
 from tuities.services.database import Database, default_db_path
 from tuities.services.logger import get_logger
-from tuities.services.market_data import MarketDataProvider, YFinanceProvider
 from tuities.views.favourites import FavouritesView
 from tuities.views.home import HomeView
 from tuities.views.statistics import StatisticsView

@@ -23,13 +23,20 @@ all pass locally. CI (`.github/workflows/ci.yml`) runs the same on Linux/macOS/W
 
 - `src/tuities/__init__.py` — public API (`Tuities`, `main`), console entry point.
 - `src/tuities/tuities.py` — the Textual `App`; takes injected `db`, `provider`, `rates`.
+- `src/tuities/data/` — market data layer:
+  - `base.py` `MarketDataProvider` protocol (`quote`, `history`, `daily_closes`, `candles`),
+    sync → call from workers;
+  - `models.py` `Quote`, `PriceBar`, `Candles`, `Period`; `errors.py` `MarketDataError` hierarchy
+    (`TickerNotFoundError`, `RateLimitError`, `DataUnavailableError`) raised by `quote`/`history`;
+  - `yfinance_provider.py` real source (inject `ticker_factory` to stub `quote`/`history`);
+  - `fake.py` `FakeProvider` — deterministic data, `fail_with()`, `calls` log.
 - `src/tuities/datatypes/` — `Wallet`, `Operation`, `Currency` dataclasses/enums.
-- `src/tuities/services/` — `database` (SQLite), `market_data` (provider protocol + yfinance),
-  `currency` (rates + cache), `calculator` (holdings/values), `logger`.
+- `src/tuities/services/` — `database` (SQLite), `currency` (rates + cache),
+  `calculator` (holdings/values), `logger`.
 - `src/tuities/views/`, `src/tuities/widgets/` — one tab per view, reusable widgets.
 - `src/tuities/__main__.py` — `python -m tuities`; `main.py` kept for backwards compatibility.
 - `tests/` — pytest; `conftest.py` provides `app` (offline), `db` (in-memory), `provider`
-  fixtures and the `network` marker; `tests/fakes.py` has `FakeProvider` / `FakeRates`.
+  (`FakeProvider`) fixtures and the `network` marker; `tests/fakes.py` has `FakeRates`.
 - `ROADMAP.md` — the task list agents work from.
 
 ## Working agreement

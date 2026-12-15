@@ -2,12 +2,21 @@
 
 from textual.widgets import Button, Footer, Header, Input, Select, TabbedContent
 
-from tests.fakes import FakeProvider
 from tuities import Tuities
+from tuities.data import FakeProvider, YFinanceProvider
 from tuities.datatypes import Currency, Wallet
+from tuities.services.database import Database
 from tuities.views.wallets.data_table import WalletDataTable
 from tuities.views.wallets.operation_add_modal import OperationAddModal
 from tuities.views.wallets.wallet_add_modal import WalletAddModal
+
+
+def test_default_provider_is_yahoo(db: Database) -> None:
+    assert isinstance(Tuities(db=db).provider, YFinanceProvider)
+
+
+def test_provider_is_injectable(app: Tuities, provider: FakeProvider) -> None:
+    assert app.provider is provider
 
 
 async def test_app_starts_with_header_footer_and_tabs(app: Tuities) -> None:

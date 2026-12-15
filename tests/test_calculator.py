@@ -2,7 +2,7 @@ from datetime import date, timedelta
 
 import pytest
 
-from tests.fakes import FakeProvider
+from tuities.data import FakeProvider
 from tuities.datatypes import Operation, OperationType
 from tuities.datatypes.operation import to_timestamp
 from tuities.services.calculator import Calculator
@@ -36,7 +36,9 @@ def test_portfolio_values_daily_from_first_buy() -> None:
         op("AAPL", OperationType.BUY, 2),
         op("PKN.WA", OperationType.BUY, 10, D0 + timedelta(days=1)),
     ]
-    values = Calculator(ops, FakeProvider({"AAPL": 100, "PKN.WA": 5})).portfolio_values()
+    values = Calculator(
+        ops, FakeProvider.from_prices({"AAPL": 100, "PKN.WA": 5})
+    ).portfolio_values()
     assert values[0] == (D0, 200)
     assert values[1] == (D0 + timedelta(days=1), 250)
     assert values[-1][0] == date.today()
@@ -50,7 +52,7 @@ def test_no_operations_means_no_values() -> None:
 
 def test_weights() -> None:
     ops = [op("AAPL", OperationType.BUY, 3), op("PKN.WA", OperationType.BUY, 1)]
-    weights = Calculator(ops, FakeProvider({"AAPL": 100, "PKN.WA": 100})).weights()
+    weights = Calculator(ops, FakeProvider.from_prices({"AAPL": 100, "PKN.WA": 100})).weights()
     assert weights == pytest.approx({"AAPL": 75, "PKN.WA": 25})
 
 

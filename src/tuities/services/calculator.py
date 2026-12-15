@@ -6,8 +6,8 @@ from bisect import bisect_right
 from collections import defaultdict
 from datetime import date, timedelta
 
+from tuities.data import MarketDataProvider
 from tuities.datatypes.operation import Operation
-from tuities.services.market_data import MarketDataProvider
 
 
 class Calculator:
