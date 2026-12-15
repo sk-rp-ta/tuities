@@ -88,3 +88,17 @@ def test_price_bars_and_coverage(tmp_path: Path) -> None:
     db.set_bar_coverage("AAPL", "1m", BarCoverage(t0, t0 + timedelta(hours=1)))
     assert db.get_bar_coverage("AAPL", "1m") == BarCoverage(t0, t0 + timedelta(hours=1))
     assert db.get_bar_coverage("AAPL", "1h") is None
+
+
+def test_bar_times_before_1970_round_trip(db: Database) -> None:
+    from datetime import UTC, datetime
+
+    from tuities.data import PriceBar
+    from tuities.services.database import BEGINNING, BarCoverage
+
+    old = PriceBar(datetime(1962, 1, 2, tzinfo=UTC), 1.0, 1.0, 1.0, 1.0, 0)
+    db.save_bars("IBM", "1d", [old])
+    assert db.get_bars("IBM", "1d", None) == [old]
+    assert db.last_bar_time("IBM", "1d") == old.timestamp
+    db.set_bar_coverage("IBM", "1d", BarCoverage(BEGINNING, old.timestamp))
+    assert db.get_bar_coverage("IBM", "1d") == BarCoverage(BEGINNING, old.timestamp)

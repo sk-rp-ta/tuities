@@ -140,3 +140,8 @@ def test_to_candles_formats_days_and_times() -> None:
     assert daily.close == [1, 2]
     intraday = to_candles(minutes(NOW, 1), "5m")
     assert intraday.dates == [NOW.astimezone().strftime("%d/%m/%Y %H:%M")]
+
+
+def test_to_candles_starts_in_1970() -> None:
+    old = days(datetime(1969, 12, 30, tzinfo=UTC), 5)
+    assert to_candles(old, "1d").dates == ["02/01/1970", "03/01/1970"]

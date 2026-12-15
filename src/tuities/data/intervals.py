@@ -160,11 +160,18 @@ DATE_FORMAT = "%d/%m/%Y"
 DATETIME_FORMAT = "%d/%m/%Y %H:%M"
 
 
+# plotext converts axis dates with ``datetime.fromtimestamp``, which fails before 1970 on
+# Windows, so charts start there.
+CHART_START = datetime(1970, 1, 2, tzinfo=UTC)
+
+
 def to_candles(bars: Iterable[PriceBar], interval: str) -> Candles:
-    """Chart columns; intraday times are shown in the local time zone."""
+    """Chart columns from :data:`CHART_START` on; intraday times are in the local time zone."""
     candles = Candles()
     intraday = is_intraday(interval)
     for bar in bars:
+        if bar.timestamp < CHART_START:
+            continue
         if intraday:
             candles.dates.append(bar.timestamp.astimezone().strftime(DATETIME_FORMAT))
         else:

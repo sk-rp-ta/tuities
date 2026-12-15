@@ -58,7 +58,14 @@ class Candlestick(Widget):
         plt = plot.plt
         plt.clear_figure()
         plt.title(self.ticker)
-        plt.date_form("d/m/Y H:M" if is_intraday(INTERVALS[self.interval_index]) else "d/m/Y")
+        intraday = is_intraday(INTERVALS[self.interval_index])
+        plt.date_form("d/m/Y H:M" if intraday else "d/m/Y")
+        if len(candles.dates) == 1:
+            # A single date gives plotext a zero-width axis, which it spreads over centuries
+            # (dates before 1970 then crash on Windows); give it some room instead.
+            at = plt.string_to_time(candles.dates[0])
+            pad = 3600 if intraday else 86400
+            plt.xlim(at - pad, at + pad)
         if candles.dates:
             plt.candlestick(
                 candles.dates,

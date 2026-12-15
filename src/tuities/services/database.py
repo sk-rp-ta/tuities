@@ -7,7 +7,7 @@ import sqlite3
 import threading
 from collections.abc import Iterator
 from contextlib import contextmanager
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import NamedTuple
 
@@ -197,7 +197,7 @@ class Database:
                 (ticker, interval, since),
             ).fetchall()
         return [
-            PriceBar(datetime.fromtimestamp(ts, UTC), o, h, low, close, volume)
+            PriceBar(_from_unix(ts), o, h, low, close, volume)
             for ts, o, h, low, close, volume in rows
         ]
 
@@ -216,7 +216,7 @@ class Database:
                 "SELECT MAX(ts) FROM price_bars WHERE ticker = ? AND interval = ?",
                 (ticker, interval),
             ).fetchone()
-        return datetime.fromtimestamp(row[0], UTC) if row[0] is not None else None
+        return _from_unix(row[0]) if row[0] is not None else None
 
     def get_bar_coverage(self, ticker: str, interval: str) -> BarCoverage | None:
         with self._connect() as c:
@@ -226,7 +226,7 @@ class Database:
             ).fetchone()
         if row is None:
             return None
-        return BarCoverage(datetime.fromtimestamp(row[0], UTC), datetime.fromtimestamp(row[1], UTC))
+        return BarCoverage(_from_unix(row[0]), _from_unix(row[1]))
 
     def set_bar_coverage(self, ticker: str, interval: str, coverage: BarCoverage) -> None:
         with self._connect() as c:
@@ -244,3 +244,11 @@ class Database:
 
 def _ohlcv(bar: PriceBar) -> tuple[float, float, float, float, int]:
     return (bar.open, bar.high, bar.low, bar.close, bar.volume)
+
+
+_UNIX_EPOCH = datetime(1970, 1, 1, tzinfo=UTC)
+
+
+def _from_unix(seconds: int) -> datetime:
+    """Like ``datetime.fromtimestamp(seconds, UTC)``, but also before 1970 on Windows."""
+    return _UNIX_EPOCH + timedelta(seconds=seconds)

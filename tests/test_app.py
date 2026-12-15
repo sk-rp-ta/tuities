@@ -128,3 +128,29 @@ async def test_candlestick_cycles_through_every_interval_from_the_cache(db: Data
     assert {m for m, _ in fake.calls} == {"bars"}
     stored = {row[0] for row in db._memory.execute("SELECT DISTINCT interval FROM price_bars")}
     assert stored == {"1m", "1h", "1d", "1wk"}
+
+
+async def test_single_candle_keeps_the_date_axis_around_it(db: Database) -> None:
+    import re
+
+    from textual_plotext import PlotextPlot
+
+    from tuities.data import Candles
+    from tuities.widgets import Candlestick
+
+    class OneCandle(FakeProvider):
+        def candles(self, ticker: str, period: str, interval: str) -> Candles:
+            return Candles(["01/12/2026"], [1.0], [2.0], [0.5], [1.5])
+
+    app = Tuities(db=db, provider=OneCandle.with_defaults())
+    async with app.run_test(size=(120, 40)) as pilot:
+        app.query_one(TabbedContent).active = "stocks"
+        app.query_one(Candlestick).set_ticker("AAPL")
+        await pilot.pause()
+        await app.workers.wait_for_complete()
+        await pilot.pause()
+        chart = re.sub(
+            r"\x1b\[[0-9;]*m", "", app.query_one(Candlestick).query_one(PlotextPlot).plt.build()
+        )
+    years = {int(y) for y in re.findall(r"\d\d/\d\d/(\d{4})", chart)}
+    assert years == {2026}
