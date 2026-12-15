@@ -10,6 +10,7 @@ from textual.widgets import Button
 from textual_plotext import PlotextPlot
 
 from tuities.data import Candles
+from tuities.data.intervals import is_intraday
 
 if TYPE_CHECKING:
     from tuities.tuities import Tuities
@@ -57,6 +58,7 @@ class Candlestick(Widget):
         plt = plot.plt
         plt.clear_figure()
         plt.title(self.ticker)
+        plt.date_form("d/m/Y H:M" if is_intraday(INTERVALS[self.interval_index]) else "d/m/Y")
         if candles.dates:
             plt.candlestick(
                 candles.dates,

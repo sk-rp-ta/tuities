@@ -106,3 +106,25 @@ async def test_invalid_operation_keeps_modal_open(app: Tuities) -> None:
         await pilot.pause()
         assert app.screen is modal
         assert app.db.get_operations() == []
+
+
+async def test_candlestick_cycles_through_every_interval_from_the_cache(db: Database) -> None:
+    from tuities.data.intervals import INTERVALS
+    from tuities.widgets import Candlestick
+
+    fake = FakeProvider.with_defaults()
+    app = Tuities(db=db, provider=CachedProvider(fake, db, clock=lambda: fake.now))
+    async with app.run_test(size=(120, 40)) as pilot:
+        app.query_one(TabbedContent).active = "stocks"
+        chart = app.query_one(Candlestick)
+        chart.period_index = 1  # 5d: keeps the minute charts small
+        chart.set_ticker("AAPL")
+        await pilot.pause()
+        for _ in INTERVALS:
+            app.query_one("#interval_btn", Button).press()
+            await pilot.pause()
+            await app.workers.wait_for_complete()
+            await pilot.pause()
+    assert {m for m, _ in fake.calls} == {"bars"}
+    stored = {row[0] for row in db._memory.execute("SELECT DISTINCT interval FROM price_bars")}
+    assert stored == {"1m", "1h", "1d", "1wk"}

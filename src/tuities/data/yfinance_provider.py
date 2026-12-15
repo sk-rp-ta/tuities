@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import math
 from collections.abc import Callable
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from typing import Any
 
 import yfinance as yf
@@ -16,6 +16,7 @@ from tuities.data.errors import (
     RateLimitError,
     TickerNotFoundError,
 )
+from tuities.data.intervals import STORED_INTERVALS, is_intraday
 from tuities.data.models import (
     Candles,
     Period,
@@ -102,6 +103,38 @@ class YFinanceProvider:
             raise TickerNotFoundError(key)
         return bars
 
+    def bars(self, symbol: str, interval: str, start: datetime | None) -> list[PriceBar]:
+        if interval not in STORED_INTERVALS:
+            raise ValueError(f"bars are only fetched for {', '.join(STORED_INTERVALS)}")
+        key = normalize_symbol(symbol)
+        ticker = self._ticker_factory(key)
+        result: list[PriceBar] = []
+        for window in self._windows(interval, start):
+            try:
+                frame = ticker.history(
+                    interval=interval, auto_adjust=True, raise_errors=True, **window
+                )
+            except yf_errors.YFPricesMissingError:
+                continue  # nothing traded in this window (weekend, holiday, delisted)
+            except Exception as exc:
+                raise _translate(key, exc) from exc
+            result += _frame_to_bars(frame, intraday=is_intraday(interval))
+        return sorted({b.timestamp: b for b in result}.values(), key=lambda b: b.timestamp)
+
+    def _windows(self, interval: str, start: datetime | None) -> list[dict[str, Any]]:
+        """Request windows: Yahoo serves at most 7 days of 1m bars per request."""
+        if start is None:
+            return [{"period": "max"}]
+        now = self._clock()
+        if interval != "1m":
+            return [{"start": start, "end": now + timedelta(days=1)}]
+        windows = []
+        while start < now:
+            end = min(start + timedelta(days=7), now + timedelta(minutes=1))
+            windows.append({"start": start, "end": end})
+            start = end
+        return windows
+
     def daily_closes(self, ticker: str, start: date) -> list[tuple[date, float]]:
         df = yf.download(ticker, start=start.isoformat(), progress=False, auto_adjust=True)
         if df is None or df.empty:
@@ -121,3 +154,26 @@ class YFinanceProvider:
             low=col("Low"),
             close=col("Close"),
         )
+
+
+def _frame_to_bars(frame: Any, *, intraday: bool) -> list[PriceBar]:
+    bars = []
+    for ts, row in frame.iterrows():
+        if _is_missing(row["Close"]):
+            continue
+        moment = ts.to_pydatetime()
+        if intraday:
+            moment = moment.astimezone(UTC)
+        else:  # stamp daily+ bars at UTC midnight of their trading day
+            moment = datetime(moment.year, moment.month, moment.day, tzinfo=UTC)
+        bars.append(
+            PriceBar(
+                timestamp=moment,
+                open=float(row["Open"]),
+                high=float(row["High"]),
+                low=float(row["Low"]),
+                close=float(row["Close"]),
+                volume=0 if _is_missing(row["Volume"]) else int(row["Volume"]),
+            )
+        )
+    return bars

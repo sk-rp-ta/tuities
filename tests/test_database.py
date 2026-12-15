@@ -61,3 +61,30 @@ def test_default_db_path_env_override(monkeypatch, tmp_path: Path) -> None:
     assert default_db_path() == tmp_path / "x.db"
     monkeypatch.delenv("TUITIES_DB")
     assert default_db_path().name == "tuities.db"
+
+
+def test_price_bars_and_coverage(tmp_path: Path) -> None:
+    from datetime import UTC, datetime, timedelta
+
+    from tuities.data import PriceBar
+    from tuities.services.database import BarCoverage
+
+    db = Database(tmp_path / "bars.db")
+    t0 = datetime(2026, 3, 10, 9, 0, tzinfo=UTC)
+    bars = [PriceBar(t0 + timedelta(minutes=i), 1.0, 2.0, 0.5, 1.5, i) for i in range(3)]
+    db.save_bars("AAPL", "1m", bars)
+    db.save_bars("AAPL", "1h", bars[:1])
+    assert db.get_bars("AAPL", "1m", None) == bars
+    assert db.get_bars("AAPL", "1m", t0 + timedelta(minutes=1)) == bars[1:]
+    assert db.get_bars("MSFT", "1m", None) == []
+    assert db.last_bar_time("AAPL", "1m") == t0 + timedelta(minutes=2)
+    assert db.last_bar_time("AAPL", "1d") is None
+
+    replaced = PriceBar(bars[-1].timestamp, 1.0, 2.0, 0.5, 9.0, 99)
+    db.save_bars("AAPL", "1m", [replaced])
+    assert db.get_bars("AAPL", "1m", None)[-1] == replaced
+
+    assert db.get_bar_coverage("AAPL", "1m") is None
+    db.set_bar_coverage("AAPL", "1m", BarCoverage(t0, t0 + timedelta(hours=1)))
+    assert db.get_bar_coverage("AAPL", "1m") == BarCoverage(t0, t0 + timedelta(hours=1))
+    assert db.get_bar_coverage("AAPL", "1h") is None
