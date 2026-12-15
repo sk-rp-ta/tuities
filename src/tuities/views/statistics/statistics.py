@@ -25,9 +25,9 @@ class StatisticsView(Vertical):
 
     def compose(self) -> ComposeResult:
         with TabbedContent(initial="portfolio"):
-            with TabPane("Portfel", id="portfolio"):
+            with TabPane("Portfolio", id="portfolio"):
                 yield PlotextPlot(id="portfolio_plot")
-            with TabPane("Wagi", id="weights"):
+            with TabPane("Weights", id="weights"):
                 yield PlotextPlot(id="weights_plot")
 
     def on_mount(self) -> None:
@@ -58,7 +58,7 @@ class StatisticsView(Vertical):
         portfolio = self.query_one("#portfolio_plot", PlotextPlot)
         plt = portfolio.plt
         plt.clear_figure()
-        plt.title("Wartość portfeli w czasie (w walucie portfela)")
+        plt.title("Wallet value over time (in wallet currency)")
         for label, (dates, values) in series.items():
             plt.plot(dates, values, label=label)
         portfolio.refresh()
@@ -66,7 +66,7 @@ class StatisticsView(Vertical):
         weights_plot = self.query_one("#weights_plot", PlotextPlot)
         plt = weights_plot.plt
         plt.clear_figure()
-        plt.title("Wagi (%)")
+        plt.title("Weights (%)")
         if weights:
             names = list(weights)
             plt.bar(names, [weights[n] for n in names], color=COLORS[: len(names)] or None)

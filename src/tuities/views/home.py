@@ -8,4 +8,4 @@ class HomeView(Vertical):
         return "🏠 Home"
 
     def compose(self):
-        yield Static("Strona główna - powitalny ekran", id="home_welcome")
+        yield Static("Welcome to Tuities", id="home_welcome")
