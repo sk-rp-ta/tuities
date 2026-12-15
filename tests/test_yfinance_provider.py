@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import pandas as pd
@@ -156,3 +156,81 @@ def test_live_yahoo_quote_and_history() -> None:
     assert 1 <= len(bars) <= 5
     with pytest.raises(TickerNotFoundError):
         provider.quote("THIS-TICKER-DOES-NOT-EXIST-123")
+
+
+class WindowedTicker:
+    """Answers ``history(start=..., end=...)`` with a daily-spaced bar inside the window."""
+
+    def __init__(self, tz: str = "Europe/Warsaw", missing: bool = False) -> None:
+        self.tz = tz
+        self.missing = missing
+        self.calls: list[dict[str, Any]] = []
+
+    def history(self, **kwargs: Any) -> pd.DataFrame:
+        self.calls.append(kwargs)
+        if self.missing:
+            raise yf_errors.YFPricesMissingError("X", "no data")
+        if "period" in kwargs:
+            index = pd.date_range("2026-01-05", periods=3, freq="D", tz=self.tz)
+        else:
+            index = pd.date_range(kwargs["start"], kwargs["end"], freq="1D", inclusive="left")
+            index = index.tz_convert(self.tz)
+        return pd.DataFrame(
+            {"Open": 1.0, "High": 2.0, "Low": 0.5, "Close": 1.5, "Volume": 10}, index=index
+        )
+
+
+def windowed(ticker: WindowedTicker) -> YFinanceProvider:
+    return YFinanceProvider(ticker_factory=lambda _: ticker, clock=lambda: NOW)
+
+
+def test_bars_minute_requests_are_split_into_week_windows() -> None:
+    ticker = WindowedTicker()
+    bars = windowed(ticker).bars("aapl", "1m", NOW - timedelta(days=20))
+    assert len(ticker.calls) == 3
+    assert ticker.calls[0]["start"] == NOW - timedelta(days=20)
+    assert all(c["end"] - c["start"] <= timedelta(days=7) for c in ticker.calls)
+    assert all(c["interval"] == "1m" and c["auto_adjust"] for c in ticker.calls)
+    assert len(bars) == 21  # one a day in this stub, both ends included
+    assert all(b.timestamp.tzinfo == UTC for b in bars)
+
+
+def test_bars_intraday_times_are_utc() -> None:
+    ticker = WindowedTicker()
+    [first, *_] = windowed(ticker).bars("PKO.WA", "1h", NOW - timedelta(days=2))
+    assert first.timestamp == NOW - timedelta(days=2)
+    assert len(ticker.calls) == 1
+
+
+def test_bars_daily_are_stamped_at_utc_midnight_of_the_local_day() -> None:
+    ticker = WindowedTicker(tz="Europe/Warsaw")  # midnight in Warsaw is 23:00 UTC the day before
+    bars = windowed(ticker).bars("PKO.WA", "1d", None)
+    assert ticker.calls[0]["period"] == "max"
+    assert [b.timestamp for b in bars] == [datetime(2026, 1, d, tzinfo=UTC) for d in (5, 6, 7)]
+
+
+def test_bars_window_without_prices_is_empty() -> None:
+    assert windowed(WindowedTicker(missing=True)).bars("AAPL", "1m", NOW - timedelta(days=1)) == []
+
+
+def test_bars_errors_are_translated() -> None:
+    ticker = StubTicker(error=yf_errors.YFRateLimitError())
+    with pytest.raises(RateLimitError):
+        provider_for(ticker).bars("AAPL", "1d", None)
+
+
+def test_bars_only_for_stored_intervals() -> None:
+    with pytest.raises(ValueError, match="only fetched"):
+        windowed(WindowedTicker()).bars("AAPL", "5m", None)
+
+
+@pytest.mark.network
+def test_live_yahoo_bars() -> None:
+    provider = YFinanceProvider()
+    now = datetime.now(UTC)
+    minutes = provider.bars("AAPL", "1m", now - timedelta(days=10))
+    assert minutes and all(b.timestamp.tzinfo == UTC for b in minutes)
+    assert len(provider.bars("PKO.WA", "1h", now - timedelta(days=10))) > 10
+    daily = provider.bars("PKO.WA", "1d", now - timedelta(days=30))
+    assert daily and all(b.timestamp.hour == 0 for b in daily)
+    assert provider.bars("AAPL", "1wk", now - timedelta(days=60))

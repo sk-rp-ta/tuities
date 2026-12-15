@@ -24,11 +24,15 @@ all pass locally. CI (`.github/workflows/ci.yml`) runs the same on Linux/macOS/W
 - `src/tuities/__init__.py` — public API (`Tuities`, `main`), console entry point.
 - `src/tuities/tuities.py` — the Textual `App`; takes injected `db`, `provider`, `rates`.
 - `src/tuities/data/` — market data layer:
-  - `base.py` `MarketDataProvider` protocol (`quote`, `history`, `daily_closes`, `candles`),
-    sync → call from workers;
+  - `base.py` `MarketDataProvider` protocol (`quote`, `history`, `bars`, `daily_closes`,
+    `candles`), sync → call from workers;
   - `models.py` `Quote`, `PriceBar`, `Candles`, `Period`; `errors.py` `MarketDataError` hierarchy
     (`TickerNotFoundError`, `RateLimitError`, `DataUnavailableError`) raised by `quote`/`history`;
   - `yfinance_provider.py` real source (inject `ticker_factory` to stub `quote`/`history`);
+  - `intervals.py` — stored intervals (`1m`, `1h`, `1d`, `1wk`), composing the rest
+    (`5m` from `1m`, `1mo` from `1d`, ...), Yahoo's history limits, chart periods;
+  - `cached.py` `CachedProvider` — wraps a provider, stores `bars()` in SQLite (`price_bars`)
+    and only fetches what's missing (the app's default: `CachedProvider(YFinanceProvider(), db)`);
   - `fake.py` `FakeProvider` — deterministic data, `fail_with()`, `calls` log.
 - `src/tuities/datatypes/` — `Wallet`, `Operation`, `Currency` dataclasses/enums.
 - `src/tuities/services/` — `database` (SQLite), `currency` (rates + cache),

@@ -77,3 +77,13 @@ def test_daily_closes_and_candles() -> None:
 def test_daily_closes_and_candles_are_empty_for_unknown_ticker(provider: FakeProvider) -> None:
     assert provider.daily_closes("NOPE", date.today()) == []
     assert provider.candles("NOPE", "1y", "1d").dates == []
+
+
+def test_bars_cover_start_to_now() -> None:
+    provider = FakeProvider.with_defaults()
+    bars = provider.bars("aapl", "1h", provider.now - timedelta(hours=3))
+    assert [b.timestamp for b in bars] == [provider.now - timedelta(hours=h) for h in (3, 2, 1, 0)]
+    assert len(provider.bars("AAPL", "1d", None)) == 101
+    assert provider.calls[-1] == ("bars", "AAPL")
+    with pytest.raises(ValueError):
+        provider.bars("AAPL", "5m", None)

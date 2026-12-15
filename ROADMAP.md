@@ -19,6 +19,8 @@ Tasks are worked top to bottom. Each one should end with green CI.
 - [x] Typed errors from `quote`/`history`: unknown ticker, no network, rate limiting
 - [x] SQLite database in `~/.config/tuities/tuities.db` (`$TUITIES_DB` overrides)
 - [x] Add/remove operations from the UI (replaces the random-operation stub)
+- [x] Store price bars per ticker in SQLite (1m, 1h, 1d, 1wk; other intervals composed from
+      them); later requests only fetch what's missing
 - [ ] Show market data errors in the UI (unknown ticker, no network, rate limiting)
 
 ## Stage 2 — Net worth: all savings in one place (PLN)

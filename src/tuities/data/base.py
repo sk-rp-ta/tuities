@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import date
+from datetime import date, datetime
 from typing import Protocol, runtime_checkable
 
 from tuities.data.models import Candles, Period, PriceBar, Quote
@@ -21,6 +21,8 @@ class MarketDataProvider(Protocol):
       (plus ``ValueError`` for an empty symbol or an unsupported period).
 
     ``daily_closes`` and ``candles`` return an empty result for an unknown symbol instead.
+    ``bars`` returns an empty list when the range holds no bars and raises
+    :class:`~tuities.data.errors.MarketDataError` subclasses otherwise.
     """
 
     def quote(self, symbol: str) -> Quote:
@@ -33,6 +35,11 @@ class MarketDataProvider(Protocol):
 
     def daily_closes(self, ticker: str, start: date) -> list[tuple[date, float]]:
         """Closing prices from ``start`` until today, oldest first. Empty if unknown."""
+        ...
+
+    def bars(self, symbol: str, interval: str, start: datetime | None) -> list[PriceBar]:
+        """Bars of a stored interval (see :mod:`tuities.data.intervals`) from ``start``
+        (None: all available history) until now, oldest first."""
         ...
 
     def candles(self, ticker: str, period: str, interval: str) -> Candles:

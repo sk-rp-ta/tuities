@@ -35,6 +35,13 @@ _PERIOD_DAYS: dict[str, int] = {
     "max": 2520,
 }
 
+_BAR_STEPS: dict[str, timedelta] = {
+    "1m": timedelta(minutes=1),
+    "1h": timedelta(hours=1),
+    "1d": timedelta(days=1),
+    "1wk": timedelta(weeks=1),
+}
+
 _EPOCH = datetime(2026, 1, 2, 21, 0, tzinfo=UTC)
 
 
@@ -138,6 +145,27 @@ class FakeProvider:
             return []
         days = (date.today() - start).days + 1
         return [(start + timedelta(days=i), inst.price) for i in range(max(days, 0))]
+
+    def bars(self, symbol: str, interval: str, start: datetime | None) -> list[PriceBar]:
+        """A bar every ``interval`` from ``start`` (default: 100 bars back) until ``now``."""
+        if interval not in _BAR_STEPS:
+            raise ValueError(f"unsupported bar interval {interval!r}")
+        _, inst = self._lookup("bars", symbol)
+        step = _BAR_STEPS[interval]
+        if start is None:
+            start = self.now - 100 * step
+        count = int((self.now - start) / step) + 1
+        return [
+            PriceBar(
+                timestamp=start + i * step,
+                open=inst.price,
+                high=inst.price + 1,
+                low=inst.price - 1,
+                close=inst.price,
+                volume=1_000,
+            )
+            for i in range(max(count, 0))
+        ]
 
     def candles(self, ticker: str, period: str, interval: str) -> Candles:
         try:
