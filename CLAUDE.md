@@ -29,6 +29,8 @@ all pass locally. CI (`.github/workflows/ci.yml`) runs the same on Linux/macOS/W
   - `models.py` `Quote`, `PriceBar`, `Candles`, `Period`; `errors.py` `MarketDataError` hierarchy
     (`TickerNotFoundError`, `RateLimitError`, `DataUnavailableError`) raised by `quote`/`history`;
   - `yfinance_provider.py` real source (inject `ticker_factory` to stub `quote`/`history`);
+  - `cached.py` `CachedProvider` — wraps a provider, stores daily closes in SQLite and only
+    fetches missing days (the app's default: `CachedProvider(YFinanceProvider(), db)`);
   - `fake.py` `FakeProvider` — deterministic data, `fail_with()`, `calls` log.
 - `src/tuities/datatypes/` — `Wallet`, `Operation`, `Currency` dataclasses/enums.
 - `src/tuities/services/` — `database` (SQLite), `currency` (rates + cache),

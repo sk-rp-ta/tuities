@@ -6,7 +6,7 @@ from textual.app import App, ComposeResult
 from textual.binding import Binding
 from textual.widgets import Footer, Header, TabbedContent, TabPane
 
-from tuities.data import MarketDataProvider, YFinanceProvider
+from tuities.data import CachedProvider, MarketDataProvider, YFinanceProvider
 from tuities.services.currency import CurrencyService, RateSource
 from tuities.services.database import Database, default_db_path
 from tuities.services.logger import get_logger
@@ -45,7 +45,7 @@ class Tuities(App):
             db = Database(default_db_path())
             log_file = log_file or Path(db.path).with_name("tuities.log")
         self.db = db
-        self.provider: MarketDataProvider = provider or YFinanceProvider()
+        self.provider: MarketDataProvider = provider or CachedProvider(YFinanceProvider(), db)
         self.currency = CurrencyService(db, rates)
         self.log_file = log_file
         get_logger(log_file)

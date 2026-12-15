@@ -3,7 +3,7 @@
 from textual.widgets import Button, Footer, Header, Input, Select, TabbedContent
 
 from tuities import Tuities
-from tuities.data import FakeProvider, YFinanceProvider
+from tuities.data import CachedProvider, FakeProvider, YFinanceProvider
 from tuities.datatypes import Currency, Wallet
 from tuities.services.database import Database
 from tuities.views.wallets.data_table import WalletDataTable
@@ -11,8 +11,11 @@ from tuities.views.wallets.operation_add_modal import OperationAddModal
 from tuities.views.wallets.wallet_add_modal import WalletAddModal
 
 
-def test_default_provider_is_yahoo(db: Database) -> None:
-    assert isinstance(Tuities(db=db).provider, YFinanceProvider)
+def test_default_provider_is_yahoo_cached_in_the_db(db: Database) -> None:
+    provider = Tuities(db=db).provider
+    assert isinstance(provider, CachedProvider)
+    assert isinstance(provider.inner, YFinanceProvider)
+    assert provider.db is db
 
 
 def test_provider_is_injectable(app: Tuities, provider: FakeProvider) -> None:

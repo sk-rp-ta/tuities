@@ -1,6 +1,7 @@
 """Market data layer: provider interface, implementations and shared types."""
 
 from tuities.data.base import MarketDataProvider
+from tuities.data.cached import CachedProvider
 from tuities.data.errors import (
     DataUnavailableError,
     MarketDataError,
@@ -13,6 +14,7 @@ from tuities.data.yfinance_provider import YFinanceProvider
 
 __all__ = [
     "PERIODS",
+    "CachedProvider",
     "Candles",
     "DataUnavailableError",
     "FakeProvider",

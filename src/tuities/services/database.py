@@ -1,4 +1,4 @@
-"""SQLite persistence for wallets, operations and cached exchange rates."""
+"""SQLite persistence for wallets, operations and cached exchange rates and prices."""
 
 from __future__ import annotations
 
@@ -7,10 +7,20 @@ import sqlite3
 import threading
 from collections.abc import Iterator
 from contextlib import contextmanager
+from datetime import date, datetime
 from pathlib import Path
+from typing import NamedTuple
 
 from tuities.datatypes.operation import Operation
 from tuities.datatypes.wallet import Wallet
+
+
+class PriceCoverage(NamedTuple):
+    """The range of days whose closes are stored for a ticker, and when it was last fetched."""
+
+    start: date
+    end: date
+    fetched_at: datetime
 
 
 def default_db_path() -> Path:
@@ -83,6 +93,23 @@ class Database:
                     PRIMARY KEY(date, from_currency, to_currency)
                 )"""
             )
+            c.execute(
+                """CREATE TABLE IF NOT EXISTS daily_prices (
+                    ticker TEXT NOT NULL,
+                    date TEXT NOT NULL,
+                    close REAL NOT NULL,
+                    PRIMARY KEY(ticker, date)
+                )"""
+            )
+            # Days without a row (weekends, holidays) are only "known empty" inside this range.
+            c.execute(
+                """CREATE TABLE IF NOT EXISTS price_coverage (
+                    ticker TEXT PRIMARY KEY,
+                    start TEXT NOT NULL,
+                    end TEXT NOT NULL,
+                    fetched_at TEXT NOT NULL
+                )"""
+            )
 
     # Wallets
 
@@ -147,4 +174,45 @@ class Database:
                 """INSERT OR REPLACE INTO exchange_rates (date, from_currency, to_currency, rate)
                 VALUES (?, ?, ?, ?)""",
                 (date, from_currency, to_currency, rate),
+            )
+
+    # Daily-price cache
+
+    def get_daily_closes(self, ticker: str, start: date) -> list[tuple[date, float]]:
+        with self._connect() as c:
+            rows = c.execute(
+                "SELECT date, close FROM daily_prices WHERE ticker = ? AND date >= ? ORDER BY date",
+                (ticker, start.isoformat()),
+            ).fetchall()
+        return [(date.fromisoformat(d), close) for d, close in rows]
+
+    def save_daily_closes(self, ticker: str, closes: list[tuple[date, float]]) -> None:
+        with self._connect() as c:
+            c.executemany(
+                "INSERT OR REPLACE INTO daily_prices (ticker, date, close) VALUES (?, ?, ?)",
+                [(ticker, d.isoformat(), close) for d, close in closes],
+            )
+
+    def get_price_coverage(self, ticker: str) -> PriceCoverage | None:
+        with self._connect() as c:
+            row = c.execute(
+                "SELECT start, end, fetched_at FROM price_coverage WHERE ticker = ?", (ticker,)
+            ).fetchone()
+        if row is None:
+            return None
+        return PriceCoverage(
+            date.fromisoformat(row[0]), date.fromisoformat(row[1]), datetime.fromisoformat(row[2])
+        )
+
+    def set_price_coverage(self, ticker: str, coverage: PriceCoverage) -> None:
+        with self._connect() as c:
+            c.execute(
+                """INSERT OR REPLACE INTO price_coverage (ticker, start, end, fetched_at)
+                VALUES (?, ?, ?, ?)""",
+                (
+                    ticker,
+                    coverage.start.isoformat(),
+                    coverage.end.isoformat(),
+                    coverage.fetched_at.isoformat(),
+                ),
             )
