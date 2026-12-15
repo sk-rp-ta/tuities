@@ -57,5 +57,6 @@ all pass locally. CI (`.github/workflows/ci.yml`) runs the same on Linux/macOS/W
 - **UI tests use Textual's Pilot** (`async with app.run_test() as pilot:`); `asyncio_mode = auto`,
   so test functions are just `async def`.
 - Keep blocking I/O (yfinance calls) off the UI thread — use Textual workers.
+- All user-facing text (labels, titles, messages) is in English.
 - Type-annotate public functions. Prefer small widgets/screens over one giant `App`.
 - Don't add runtime dependencies without saying why in the summary.
